@@ -1,0 +1,554 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    :root {
+        --font-inter: 'Inter', system-ui, sans-serif;
+        --font-space-grotesk: 'Space Grotesk', 'Inter', sans-serif;
+    }
+
+    html {
+        scroll-behavior: smooth;
+    }
+
+    body {
+        font-family: var(--font-inter);
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: rgba(255, 255, 255, 0.05);
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: rgba(59, 130, 246, 0.5);
+        border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+        background: rgba(59, 130, 246, 0.7);
+    }
+}
+
+@layer components {
+
+    /* Glass morphism effect */
+    .glass {
+        @apply bg-white/5 backdrop-blur-sm border border-white/10;
+    }
+
+    .glass-hover {
+        @apply hover:bg-white/10 hover:border-white/20;
+    }
+
+    /* Gradient text */
+    .gradient-text {
+        @apply bg-gradient-to-r from-primary-400 via-secondary-400 to-accent-400 bg-clip-text text-transparent;
+    }
+
+    /* Glow effects */
+    .glow-primary {
+        box-shadow: 0 0 30px rgba(59, 130, 246, 0.4);
+    }
+
+    .glow-secondary {
+        box-shadow: 0 0 30px rgba(139, 92, 246, 0.4);
+    }
+
+    .glow-accent {
+        box-shadow: 0 0 30px rgba(6, 182, 212, 0.4);
+    }
+
+    /* Animation utilities */
+    .animate-float {
+        animation: float 6s ease-in-out infinite;
+    }
+
+    .animate-pulse-glow {
+        animation: pulseGlow 2s ease-in-out infinite;
+    }
+
+    .animate-robot-float {
+        animation: robotFloat 4s ease-in-out infinite;
+    }
+
+    .animate-particle-float {
+        animation: particleFloat 15s linear infinite;
+    }
+
+    .animate-slide-in-right {
+        animation: slideInRight 0.3s ease-out;
+    }
+
+    /* Stagger animations */
+    .stagger-child {
+        opacity: 0;
+        transform: translateY(30px);
+        transition: all 0.6s ease-out;
+    }
+
+    .stagger-child.animate-fade-in {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@layer utilities {
+
+    /* Background gradients */
+    .bg-gradient-radial {
+        background: radial-gradient(var(--tw-gradient-stops));
+    }
+
+    .bg-gradient-conic {
+        background: conic-gradient(var(--tw-gradient-stops));
+    }
+
+    /* Text shadows */
+    .text-shadow {
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+    }
+
+    .text-shadow-lg {
+        text-shadow: 0 4px 8px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Backdrop filters */
+    .backdrop-blur-xs {
+        backdrop-filter: blur(2px);
+    }
+}
+
+/* Custom keyframes */
+@keyframes float {
+
+    0%,
+    100% {
+        transform: translateY(0px);
+    }
+
+    50% {
+        transform: translateY(-20px);
+    }
+}
+
+@keyframes slideInRight {
+    0% {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+
+    100% {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+@keyframes pulseGlow {
+
+    0%,
+    100% {
+        box-shadow: 0 0 20px rgba(59, 130, 246, 0.6);
+    }
+
+    50% {
+        box-shadow: 0 0 40px rgba(59, 130, 246, 0.9);
+    }
+}
+
+@keyframes robotFloat {
+
+    0%,
+    100% {
+        transform: translateY(0px);
+    }
+
+    50% {
+        transform: translateY(-10px);
+    }
+}
+
+@keyframes particleFloat {
+    0% {
+        transform: translateY(0) rotate(0deg);
+        opacity: 0;
+    }
+
+    10% {
+        opacity: 1;
+    }
+
+    90% {
+        opacity: 1;
+    }
+
+    100% {
+        transform: translateY(-100vh) rotate(360deg);
+        opacity: 0;
+    }
+}
+
+/* Robot-specific animations */
+@keyframes corePulse {
+
+    0%,
+    100% {
+        box-shadow: 0 0 20px rgba(59, 130, 246, 0.6);
+    }
+
+    50% {
+        box-shadow: 0 0 40px rgba(59, 130, 246, 0.9);
+    }
+}
+
+@keyframes eyeBlink {
+
+    0%,
+    90%,
+    100% {
+        transform: scaleY(1);
+    }
+
+    95% {
+        transform: scaleY(0.1);
+    }
+}
+
+@keyframes antennaPulse {
+
+    0%,
+    100% {
+        opacity: 0.6;
+        transform: scale(1);
+    }
+
+    50% {
+        opacity: 1;
+        transform: scale(1.2);
+    }
+}
+
+/* Upgrade animations */
+@keyframes upgradePulse {
+    0% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7);
+    }
+
+    50% {
+        transform: scale(1.05);
+        box-shadow: 0 0 0 20px rgba(59, 130, 246, 0);
+    }
+
+    100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(59, 130, 246, 0);
+    }
+}
+
+@keyframes upgradeParticle {
+    0% {
+        transform: translateY(0) scale(0);
+        opacity: 0;
+    }
+
+    20% {
+        transform: translateY(-10px) scale(1);
+        opacity: 1;
+    }
+
+    80% {
+        transform: translateY(-50px) scale(1);
+        opacity: 1;
+    }
+
+    100% {
+        transform: translateY(-80px) scale(0);
+        opacity: 0;
+    }
+}
+
+@keyframes componentGlow {
+    0% {
+        box-shadow: 0 0 5px rgba(59, 130, 246, 0.3);
+    }
+
+    50% {
+        box-shadow: 0 0 20px rgba(59, 130, 246, 0.8);
+    }
+
+    100% {
+        box-shadow: 0 0 5px rgba(59, 130, 246, 0.3);
+    }
+}
+
+@keyframes powerIndicator {
+
+    0%,
+    100% {
+        opacity: 0.3;
+        transform: scale(0.8);
+    }
+
+    50% {
+        opacity: 1;
+        transform: scale(1.2);
+    }
+}
+
+/* Enhanced robot animations */
+.animate-upgrade-pulse {
+    animation: upgradePulse 1s ease-in-out;
+}
+
+.animate-upgrade-particle {
+    animation: upgradeParticle 2s ease-out infinite;
+}
+
+.animate-component-glow {
+    animation: componentGlow 1.5s ease-in-out infinite;
+}
+
+.animate-power-indicator {
+    animation: powerIndicator 2s ease-in-out infinite;
+}
+
+/* Particle system */
+.particle {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    animation: particleFloat 15s linear infinite;
+}
+
+/* Loading animations */
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.animate-spin {
+    animation: spin 1s linear infinite;
+}
+
+/* Focus styles */
+.focus-ring {
+    @apply focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 focus:ring-offset-dark-950;
+}
+
+/* Mobile optimizations */
+@media (max-width: 768px) {
+    .particle {
+        display: none;
+    }
+
+    .animate-float,
+    .animate-pulse-glow,
+    .animate-robot-float {
+        animation-duration: 2s;
+    }
+}
+
+/* Custom select styles */
+select {
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e");
+    background-position: right 0.5rem center;
+    background-repeat: no-repeat;
+    background-size: 1.5em 1.5em;
+    padding-right: 2.5rem;
+}
+
+select option {
+    background-color: #1f2937;
+    color: white;
+}
+
+/* Custom slider styles */
+.slider {
+    -webkit-appearance: none;
+    appearance: none;
+    background: rgba(255, 255, 255, 0.1);
+    outline: none;
+    border-radius: 8px;
+}
+
+.slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+    cursor: pointer;
+    box-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
+    transition: all 0.2s ease;
+}
+
+.slider::-webkit-slider-thumb:hover {
+    transform: scale(1.1);
+    box-shadow: 0 0 15px rgba(59, 130, 246, 0.8);
+}
+
+.slider::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+    cursor: pointer;
+    border: none;
+    box-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
+    transition: all 0.2s ease;
+}
+
+.slider::-moz-range-thumb:hover {
+    transform: scale(1.1);
+    box-shadow: 0 0 15px rgba(59, 130, 246, 0.8);
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+
+    .animate-float,
+    .animate-pulse-glow,
+    .animate-robot-float,
+    .animate-particle-float {
+        animation: none;
+    }
+}
+
+/* Enhanced Robot Animations */
+@keyframes corePulse {
+
+    0%,
+    100% {
+        transform: translate(-50%, -50%) scale(1);
+    }
+
+    50% {
+        transform: translate(-50%, -50%) scale(1.1);
+    }
+}
+
+@keyframes armFlex {
+
+    0%,
+    100% {
+        transform: translateY(0) rotate(0deg);
+    }
+
+    50% {
+        transform: translateY(-2px) rotate(calc(var(--arm-strength, 0) * 5deg));
+    }
+}
+
+@keyframes signalPulse {
+
+    0%,
+    100% {
+        transform: translateX(-50%) scale(0.8);
+        opacity: 0.8;
+    }
+
+    50% {
+        transform: translateX(-50%) scale(1.2);
+        opacity: 0.3;
+    }
+}
+
+/* Robot Tier Glow Effects */
+.shadow-glow {
+    filter: drop-shadow(0 0 8px currentColor);
+}
+
+/* Performance optimizations for robot animations */
+.robot-container * {
+    will-change: transform, opacity, box-shadow;
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+    .robot-container * {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* Premium Robot Animations */
+@keyframes subtleVibration {
+    0% {
+        transform: translateX(0px) translateY(0px);
+    }
+
+    100% {
+        transform: translateX(0.5px) translateY(0.5px);
+    }
+}
+
+/* Industrial Robot Glow Effects */
+.robot-glow {
+    filter: drop-shadow(0 0 20px currentColor);
+}
+
+/* Enhanced Core Pulse */
+@keyframes corePulse {
+
+    0%,
+    100% {
+        transform: translate(-50%, -50%) scale(1);
+        filter: brightness(1);
+    }
+
+    50% {
+        transform: translate(-50%, -50%) scale(1.05);
+        filter: brightness(1.2);
+    }
+}
+
+/* Mechanical Arm Flex */
+@keyframes armFlex {
+
+    0%,
+    100% {
+        transform: translateY(0) rotate(0deg);
+    }
+
+    50% {
+        transform: translateY(-1px) rotate(calc(var(--arm-strength, 0) * 3deg));
+    }
+}
+
+/* Premium Material Shadows */
+.shadow-inner {
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.shadow-2xl {
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+}
+
+/* Performance optimizations for premium robot */
+.robot-container {
+    transform-style: preserve-3d;
+    backface-visibility: hidden;
+}
+
+.robot-container * {
+    will-change: transform, opacity, box-shadow, background;
+}

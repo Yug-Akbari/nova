@@ -1,0 +1,82 @@
+{
+  "starter": {
+    "name": "starter",
+    "displayName": "Starter",
+    "price": 299,
+    "resources": {
+      "ram": {
+        "amount": 2
+      },
+      "cpu": {
+        "percentage": 50
+      },
+      "storage": {
+        "amount": 25
+      },
+      "databases": 1,
+      "backups": {
+        "retention": 3
+      }
+    }
+  },
+  "basic": {
+    "name": "basic",
+    "displayName": "Basic",
+    "price": 599,
+    "resources": {
+      "ram": {
+        "amount": 4
+      },
+      "cpu": {
+        "percentage": 100
+      },
+      "storage": {
+        "amount": 50
+      },
+      "databases": 2,
+      "backups": {
+        "retention": 5
+      }
+    }
+  },
+  "pro": {
+    "name": "pro",
+    "displayName": "Pro",
+    "price": 999,
+    "resources": {
+      "ram": {
+        "amount": 8
+      },
+      "cpu": {
+        "percentage": 150
+      },
+      "storage": {
+        "amount": 100
+      },
+      "databases": 3,
+      "backups": {
+        "retention": 7
+      }
+    }
+  },
+  "enterprise": {
+    "name": "enterprise",
+    "displayName": "Enterprise",
+    "price": 1999,
+    "resources": {
+      "ram": {
+        "amount": 16
+      },
+      "cpu": {
+        "percentage": 200
+      },
+      "storage": {
+        "amount": 250
+      },
+      "databases": 5,
+      "backups": {
+        "retention": 14
+      }
+    }
+  }
+}
