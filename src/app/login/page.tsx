@@ -76,12 +76,12 @@ const LoginPage: React.FC = () => {
             title="Welcome Back"
             subtitle="Sign in to your Nova Nodes account"
         >
-            <form onSubmit={handleSubmit} className="space-y-6">
+            <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
                 {/* General Error */}
                 {errors.general && (
-                    <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-4">
+                    <div className="bg-red-500/10 border border-red-500/20 rounded-lg sm:rounded-xl p-3 sm:p-4">
                         <div className="flex items-center gap-2 text-red-400">
-                            <i className="fas fa-exclamation-triangle" />
+                            <i className="fas fa-exclamation-triangle text-sm" />
                             <span className="text-sm">{errors.general}</span>
                         </div>
                     </div>
@@ -117,7 +117,7 @@ const LoginPage: React.FC = () => {
                 <div className="text-right">
                     <Link
                         href="/forgot-password"
-                        className="text-sm text-primary-400 hover:text-primary-300 transition-colors"
+                        className="text-sm text-primary-400 hover:text-primary-300 transition-colors touch-manipulation"
                     >
                         Forgot your password?
                     </Link>
@@ -129,7 +129,7 @@ const LoginPage: React.FC = () => {
                     variant="primary"
                     size="lg"
                     loading={isLoading}
-                    className="w-full"
+                    className="w-full touch-manipulation"
                 >
                     <i className="fas fa-sign-in-alt" />
                     Sign In
@@ -146,12 +146,12 @@ const LoginPage: React.FC = () => {
                 </div>
 
                 {/* Social Login Buttons */}
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                     <Button
                         type="button"
                         variant="secondary"
                         disabled={isLoading}
-                        className="w-full"
+                        className="w-full touch-manipulation"
                     >
                         <i className="fab fa-google" />
                         Google
@@ -160,7 +160,7 @@ const LoginPage: React.FC = () => {
                         type="button"
                         variant="secondary"
                         disabled={isLoading}
-                        className="w-full"
+                        className="w-full touch-manipulation"
                     >
                         <i className="fab fa-discord" />
                         Discord
@@ -169,11 +169,11 @@ const LoginPage: React.FC = () => {
 
                 {/* Register Link */}
                 <div className="text-center">
-                    <p className="text-gray-400">
+                    <p className="text-gray-400 text-sm">
                         Don't have an account?{' '}
                         <Link
                             href="/register"
-                            className="text-primary-400 hover:text-primary-300 font-medium transition-colors"
+                            className="text-primary-400 hover:text-primary-300 font-medium transition-colors touch-manipulation"
                         >
                             Create one now
                         </Link>

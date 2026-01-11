@@ -22,7 +22,7 @@ export const AVAILABLE_PLANS: PlanDefinition[] = [
         price: 299,
         resources: {
             ram: { amount: 2 },
-            cpu: { percentage: 50 },
+            cpu: { percentage: 100 }, // 1 core
             storage: { amount: 25 },
             databases: 1,
             backups: { retention: 3 }
@@ -35,7 +35,7 @@ export const AVAILABLE_PLANS: PlanDefinition[] = [
         price: 599,
         resources: {
             ram: { amount: 4 },
-            cpu: { percentage: 100 },
+            cpu: { percentage: 200 }, // 2 cores
             storage: { amount: 50 },
             databases: 2,
             backups: { retention: 5 }
@@ -48,7 +48,7 @@ export const AVAILABLE_PLANS: PlanDefinition[] = [
         price: 999,
         resources: {
             ram: { amount: 8 },
-            cpu: { percentage: 150 },
+            cpu: { percentage: 300 }, // 3 cores
             storage: { amount: 100 },
             databases: 3,
             backups: { retention: 7 }
@@ -61,7 +61,7 @@ export const AVAILABLE_PLANS: PlanDefinition[] = [
         price: 1999,
         resources: {
             ram: { amount: 16 },
-            cpu: { percentage: 200 },
+            cpu: { percentage: 400 }, // 4 cores
             storage: { amount: 250 },
             databases: 5,
             backups: { retention: 14 }
@@ -85,8 +85,8 @@ export class PlanMatcher {
                 score -= (config.ram - plan.resources.ram.amount) * 10;
             }
 
-            // CPU score (convert percentage to cores roughly)
-            const planCpuCores = Math.ceil(plan.resources.cpu.percentage / 50);
+            // CPU score (convert percentage to cores: 100% = 1 core)
+            const planCpuCores = Math.ceil(plan.resources.cpu.percentage / 100);
             if (config.cpu <= planCpuCores) {
                 score += 80;
             } else {
@@ -133,7 +133,7 @@ export class PlanMatcher {
             exceededLimits.push(`RAM: ${config.ram}GB > ${plan.resources.ram.amount}GB`);
         }
 
-        const planCpuCores = Math.ceil(plan.resources.cpu.percentage / 50);
+        const planCpuCores = Math.ceil(plan.resources.cpu.percentage / 100);
         if (config.cpu > planCpuCores) {
             exceededLimits.push(`CPU: ${config.cpu} cores > ${planCpuCores} cores`);
         }

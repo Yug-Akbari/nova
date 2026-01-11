@@ -15,7 +15,7 @@ class ApiClient {
 
     constructor(baseUrl: string = '/api') {
         this.baseUrl = baseUrl;
-        this.token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+        this.token = typeof window !== 'undefined' ? (localStorage.getItem('authToken') || localStorage.getItem('token')) : null;
     }
 
     private async request<T>(
@@ -50,8 +50,18 @@ class ApiClient {
 
             if (!response.ok) {
                 const errorMessage = data.error || data.message || `HTTP ${response.status}: ${response.statusText}`;
-                console.error(`❌ API Error [${endpoint}]:`, errorMessage);
-                throw new Error(errorMessage);
+                console.error(`❌ API Error [${endpoint}]:`, errorMessage, data);
+
+                // Handle specific error cases
+                if (response.status === 401) {
+                    throw new Error('Authentication failed. Please login again.');
+                } else if (response.status === 403) {
+                    throw new Error('Access denied. Please check your permissions.');
+                } else if (response.status === 404) {
+                    throw new Error('Service not found. Please check if the server is running.');
+                } else {
+                    throw new Error(errorMessage);
+                }
             }
 
             console.log(`✅ API Success [${endpoint}]:`, data);
@@ -77,7 +87,8 @@ class ApiClient {
         if (response.success && response.idToken) {
             this.token = response.idToken;
             if (typeof window !== 'undefined') {
-                localStorage.setItem('token', this.token);
+                localStorage.setItem('authToken', this.token);
+                localStorage.setItem('token', this.token); // Keep both for compatibility
             }
         }
 
@@ -93,7 +104,8 @@ class ApiClient {
         if (response.success && response.idToken) {
             this.token = response.idToken;
             if (typeof window !== 'undefined') {
-                localStorage.setItem('token', this.token);
+                localStorage.setItem('authToken', this.token);
+                localStorage.setItem('token', this.token); // Keep both for compatibility
             }
         }
 
@@ -103,6 +115,7 @@ class ApiClient {
     logout(): void {
         this.token = null;
         if (typeof window !== 'undefined') {
+            localStorage.removeItem('authToken');
             localStorage.removeItem('token');
         }
     }
@@ -147,7 +160,11 @@ class ApiClient {
         planId: string,
         amount: number,
         type: string = 'purchase',
-        targetServerId?: string
+        targetServerId?: string,
+        botType?: string,
+        serverType?: string,
+        nodeId?: string,
+        customPlan?: any
     ): Promise<{
         success: boolean;
         orderId: string;
@@ -155,10 +172,40 @@ class ApiClient {
         order_id: string;
         error?: string;
     }> {
+        const requestBody: any = { planId, amount, type };
+        if (targetServerId) requestBody.targetServerId = targetServerId;
+        if (botType) requestBody.botType = botType;
+        if (serverType) requestBody.serverType = serverType;
+        if (nodeId) requestBody.nodeId = nodeId;
+        if (customPlan) requestBody.customPlan = customPlan;
+
         return this.request('/create-order', {
             method: 'POST',
-            body: JSON.stringify({ planId, amount, type, targetServerId }),
+            body: JSON.stringify(requestBody),
         });
+    }
+
+    // Generic HTTP methods
+    async get<T>(endpoint: string): Promise<T> {
+        return this.request<T>(endpoint, { method: 'GET' });
+    }
+
+    async post<T>(endpoint: string, data?: any): Promise<T> {
+        return this.request<T>(endpoint, {
+            method: 'POST',
+            body: data ? JSON.stringify(data) : undefined,
+        });
+    }
+
+    async put<T>(endpoint: string, data?: any): Promise<T> {
+        return this.request<T>(endpoint, {
+            method: 'PUT',
+            body: data ? JSON.stringify(data) : undefined,
+        });
+    }
+
+    async delete<T>(endpoint: string): Promise<T> {
+        return this.request<T>(endpoint, { method: 'DELETE' });
     }
 
     async confirmPayment(orderId: string): Promise<{
@@ -183,6 +230,16 @@ class ApiClient {
         return this.request('/health');
     }
 
+    // Node Status
+    async getNodeStatus(): Promise<{
+        success: boolean;
+        nodes: Record<string, any>;
+        timestamp: number;
+        error?: string;
+    }> {
+        return this.request('/minecraft-nodes-status');
+    }
+
     // Utility Methods
     isAuthenticated(): boolean {
         return !!this.token && this.isValidToken(this.token);
@@ -204,6 +261,7 @@ class ApiClient {
     setToken(token: string): void {
         this.token = token;
         if (typeof window !== 'undefined') {
+            localStorage.setItem('authToken', token);
             localStorage.setItem('token', token);
         }
     }
@@ -225,7 +283,12 @@ export const {
     createOrder,
     confirmPayment,
     healthCheck,
+    getNodeStatus,
     isAuthenticated,
     getToken,
     setToken,
+    get,
+    post,
+    put,
+    delete: deleteRequest,
 } = apiClient;

@@ -6,6 +6,9 @@ export interface User {
     createdAt: number;
     servers: Record<string, Server>;
     pterodactylUserId?: number;
+    role?: 'admin' | 'user' | 'moderator';
+    isAdmin?: boolean;
+    permissions?: string[];
 }
 
 export interface Server {
@@ -19,16 +22,34 @@ export interface Server {
     status: ServerStatus;
     createdAt: number;
     expiry?: number;
+    expiresAt?: number;
+    suspendedAt?: number;
+    deleteAt?: number;
+    lastRenewedAt?: number;
+    renewalCount?: number;
+    lifecycleStatus?: 'active' | 'suspended' | 'deleted';
+    daysRemaining?: number;
     ip?: string;
     port?: number;
+    monthlyPrice?: number;
+    price?: number;
+    node?: {
+        id: string | number;
+        name: string;
+        location?: number;
+    };
+    uuid?: string;
+    environment?: Record<string, string>;
 }
 
 export interface ServerConfig {
     ram: number;
     cpu: number;
     storage: number;
-    players: number;
+    backup: number; // Number of backup slots
+    allocation: number; // Number of allocations/ports
     location?: string;
+    players?: number; // Max players (for Minecraft) or concurrent bots (for bot hosting)
 }
 
 export type ServerStatus = 'active' | 'installing' | 'stopped' | 'suspended' | 'error';
@@ -94,7 +115,8 @@ export interface PricingConfig {
     ramPrice: number;
     cpuPrice: number;
     storagePrice: number;
-    playersPrice: number;
+    backupPrice: number;
+    allocationPrice: number;
 }
 
 export interface ApiResponse<T = any> {

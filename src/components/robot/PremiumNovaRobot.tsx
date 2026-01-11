@@ -1,386 +1,250 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
+import { pricingCalculator } from '@/utils/pricing';
 import { ServerConfig } from '@/types';
 
 interface PremiumNovaRobotProps {
-    config: ServerConfig;
-    size?: 'sm' | 'md' | 'lg';
-    interactive?: boolean;
-    showStats?: boolean;
+  config: ServerConfig;
+  nodeId?: string;
+  isBotConfig?: boolean; // Flag to indicate bot configuration
 }
 
-// Tier calculation helpers
-const getTier = (value: number, thresholds: { medium: number; high: number; ultra: number }) => {
-    if (value >= thresholds.ultra) return 'ultra';
-    if (value >= thresholds.high) return 'high';
-    if (value >= thresholds.medium) return 'medium';
-    return 'low';
-};
+const PremiumNovaRobot: React.FC<PremiumNovaRobotProps> = ({ config, nodeId = '1', isBotConfig }) => {
+  // Detect if this is bot config based on CPU value (bot uses percentage 25-200, minecraft uses cores 1-16)
+  const isBot = isBotConfig ?? (config.cpu > 16);
 
-const TIER_THRESHOLDS = {
-    ram: { medium: 8, high: 16, ultra: 24 },
-    cpu: { medium: 4, high: 8, ultra: 12 },
-    storage: { medium: 100, high: 250, ultra: 500 },
-    players: { medium: 50, high: 150, ultra: 300 }
-};
+  // Calculate total price based on config type
+  const totalPrice = useMemo(() => {
+    if (isBot) {
+      // Bot pricing calculation - matches BotConfigurator exactly
+      const basePrice = 150;
+      const ramPrice = config.ram * 200;
+      const cpuPrice = config.cpu * 2;
+      const storagePrice = config.storage * 10;
+      const botPrice = (config.players || 1) * 50;
+      return Math.round(basePrice + ramPrice + cpuPrice + storagePrice + botPrice);
+    } else {
+      // Minecraft pricing
+      return pricingCalculator.calculateTotalPrice(config, nodeId);
+    }
+  }, [config, nodeId, isBot]);
 
-// Tier color mapping
-const TIER_COLORS = {
-    low: 'rgb(71, 85, 105)', // slate-600
-    medium: 'rgb(59, 130, 246)', // blue-500
-    high: 'rgb(6, 182, 212)', // cyan-500
-    ultra: 'rgb(255, 255, 255)' // white
-};
+  // Different max prices for bot vs minecraft - adjusted for better robot image scaling
+  // Bot: Nano=199, Micro=399, Small=699, Medium=1299 -> max around 2500
+  // Minecraft: varies widely based on config
+  const MAX_PRICE = isBot ? 1500 : 5500;
+  const MIN_PRICE = isBot ? 150 : 200;
 
-const PremiumNovaRobot: React.FC<PremiumNovaRobotProps> = ({
-    config,
-    size = 'md',
-    interactive = false,
-    showStats = false
-}) => {
-    // Calculate tiers for each resource
-    const tiers = useMemo(() => ({
-        ram: getTier(config.ram, TIER_THRESHOLDS.ram),
-        cpu: getTier(config.cpu, TIER_THRESHOLDS.cpu),
-        storage: getTier(config.storage, TIER_THRESHOLDS.storage),
-        players: getTier(config.players, TIER_THRESHOLDS.players)
-    }), [config]);
+  const pricePercentage = useMemo(() => {
+    // Normalize price to 0-100% range for better image distribution
+    const normalizedPrice = Math.max(0, totalPrice - MIN_PRICE);
+    const priceRange = MAX_PRICE - MIN_PRICE;
+    return Math.min((normalizedPrice / priceRange) * 100, 100);
+  }, [totalPrice, MAX_PRICE, MIN_PRICE]);
 
-    // Calculate overall power level
-    const powerLevel = useMemo(() => {
-        const ramScore = (config.ram / 32) * 25;
-        const cpuScore = (config.cpu / 16) * 25;
-        const storageScore = (config.storage / 1000) * 25;
-        const playersScore = (config.players / 500) * 25;
-        return Math.round(ramScore + cpuScore + storageScore + playersScore);
-    }, [config]);
+  // Calculate image index (1-10) based on price percentage with better distribution
+  const imageIndex = useMemo(() => {
+    // Use a more gradual mapping for better visual feedback
+    // 0-10% = 1, 10-20% = 2, etc.
+    const index = Math.ceil((pricePercentage / 100) * 10);
+    return Math.max(1, Math.min(10, index || 1));
+  }, [pricePercentage]);
 
-    // Size classes
-    const sizeClasses = {
-        sm: 'w-48 h-64',
-        md: 'w-64 h-80',
-        lg: 'w-80 h-96'
-    };
+  const [currentImage, setCurrentImage] = useState(imageIndex);
+  const [isTransitioning, setIsTransitioning] = useState(false);
 
-    return (
-        <div className={`robot-container relative ${sizeClasses[size]} mx-auto`}>
-            {/* Robot Wrapper */}
-            <div className="relative w-full h-full flex flex-col items-center justify-center">
+  // Smooth image transition when config changes
+  useEffect(() => {
+    if (currentImage !== imageIndex) {
+      setIsTransitioning(true);
+      const timer = setTimeout(() => {
+        setCurrentImage(imageIndex);
+        setTimeout(() => setIsTransitioning(false), 100);
+      }, 200);
+      return () => clearTimeout(timer);
+    }
+  }, [imageIndex, currentImage]);
 
-                {/* Signal Mast (Players) */}
-                <div
-                    className="relative mb-2"
-                    style={{
-                        height: `${Math.min(config.players / 10 + 20, 60)}px`,
-                        color: TIER_COLORS[tiers.players]
-                    }}
-                >
-                    {/* Mast Base */}
-                    <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-3 h-4 bg-gradient-to-b from-slate-600 to-slate-700 rounded-t-sm shadow-inner" />
+  const imagePath = `/robot-img/robot (${currentImage}).png`;
 
-                    {/* Mast Rod */}
-                    <div
-                        className="absolute bottom-4 left-1/2 transform -translate-x-1/2 w-1 bg-gradient-to-t from-slate-500 to-current rounded-full shadow-glow"
-                        style={{ height: `${Math.min(config.players / 10 + 10, 40)}px` }}
-                    />
+  // Get tier info based on price
+  const tierInfo = useMemo(() => {
+    if (pricePercentage < 25) return { name: 'STARTER', color: 'from-blue-500 to-cyan-500', borderColor: 'border-blue-500/50', glowColor: 'rgba(59, 130, 246, 0.5)' };
+    if (pricePercentage < 50) return { name: 'ADVANCED', color: 'from-green-500 to-emerald-500', borderColor: 'border-green-500/50', glowColor: 'rgba(34, 197, 94, 0.5)' };
+    if (pricePercentage < 75) return { name: 'PRO', color: 'from-orange-500 to-amber-500', borderColor: 'border-orange-500/50', glowColor: 'rgba(249, 115, 22, 0.5)' };
+    return { name: 'ELITE', color: 'from-purple-500 to-pink-500', borderColor: 'border-purple-500/50', glowColor: 'rgba(168, 85, 247, 0.5)' };
+  }, [pricePercentage]);
 
-                    {/* Signal Rings */}
-                    {Array.from({ length: Math.min(Math.floor(config.players / 50) + 1, 4) }).map((_, i) => (
-                        <div
-                            key={i}
-                            className="absolute left-1/2 transform -translate-x-1/2 border-2 rounded-full animate-pulse"
-                            style={{
-                                width: `${(i + 1) * 8}px`,
-                                height: `${(i + 1) * 8}px`,
-                                top: `${10 + i * 8}px`,
-                                borderColor: TIER_COLORS[tiers.players],
-                                opacity: 0.6 - i * 0.1,
-                                animationDelay: `${i * 0.2}s`
-                            }}
-                        />
-                    ))}
-                </div>
+  const upgradePercent = Math.round(pricePercentage);
 
-                {/* Head Module */}
-                <div className="relative mb-4">
-                    {/* Head Shell */}
-                    <div className="w-16 h-12 bg-gradient-to-b from-slate-700 to-slate-800 rounded-lg shadow-2xl border border-slate-600">
-                        {/* Eyes */}
-                        <div className="flex justify-between items-center h-full px-3">
-                            <div
-                                className="w-2 h-2 rounded-full shadow-glow animate-pulse"
-                                style={{
-                                    backgroundColor: TIER_COLORS[tiers.ram],
-                                    boxShadow: `0 0 8px ${TIER_COLORS[tiers.ram]}`
-                                }}
-                            />
-                            <div
-                                className="w-2 h-2 rounded-full shadow-glow animate-pulse"
-                                style={{
-                                    backgroundColor: TIER_COLORS[tiers.ram],
-                                    boxShadow: `0 0 8px ${TIER_COLORS[tiers.ram]}`,
-                                    animationDelay: '0.5s'
-                                }}
-                            />
-                        </div>
-                    </div>
+  return (
+    <div className="relative w-full max-w-[380px] mx-auto">
+      {/* Main Card Container */}
+      <div
+        className={`relative rounded-2xl overflow-hidden border-2 ${tierInfo.borderColor} transition-all duration-500`}
+        style={{
+          background: 'linear-gradient(180deg, rgba(15, 23, 42, 0.95) 0%, rgba(7, 11, 20, 0.98) 100%)',
+          boxShadow: `0 0 40px ${tierInfo.glowColor}, inset 0 1px 0 rgba(255,255,255,0.1)`,
+        }}
+      >
+        {/* Top Accent Bar */}
+        <div className={`h-1 w-full bg-gradient-to-r ${tierInfo.color}`} />
 
-                    {/* Head Vents */}
-                    <div className="absolute -bottom-1 left-1/2 transform -translate-x-1/2 flex gap-1">
-                        {Array.from({ length: 3 }).map((_, i) => (
-                            <div key={i} className="w-1 h-2 bg-slate-600 rounded-b-sm" />
-                        ))}
-                    </div>
-                </div>
+        {/* Corner Accents */}
+        <div className="absolute top-0 left-0 w-8 h-8 border-l-2 border-t-2 border-white/20 rounded-tl-2xl" />
+        <div className="absolute top-0 right-0 w-8 h-8 border-r-2 border-t-2 border-white/20 rounded-tr-2xl" />
+        <div className="absolute bottom-0 left-0 w-8 h-8 border-l-2 border-b-2 border-white/20 rounded-bl-2xl" />
+        <div className="absolute bottom-0 right-0 w-8 h-8 border-r-2 border-b-2 border-white/20 rounded-br-2xl" />
 
-                {/* Power Core (RAM) */}
-                <div className="relative mb-6">
-                    {/* Outer Casing */}
-                    <div className="w-20 h-20 bg-gradient-to-br from-slate-800 to-slate-900 rounded-full shadow-2xl border-2 border-slate-600 relative overflow-hidden">
-                        {/* Inner Core */}
-                        <div
-                            className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 rounded-full shadow-glow animate-pulse"
-                            style={{
-                                width: `${Math.min(config.ram * 2 + 20, 60)}px`,
-                                height: `${Math.min(config.ram * 2 + 20, 60)}px`,
-                                backgroundColor: TIER_COLORS[tiers.ram],
-                                boxShadow: `0 0 ${Math.min(config.ram + 10, 30)}px ${TIER_COLORS[tiers.ram]}`,
-                                opacity: 0.8
-                            }}
-                        />
+        {/* Tier Badge */}
+        <div className="absolute top-4 left-4 z-20">
+          <div className={`px-3 py-1 rounded-full bg-gradient-to-r ${tierInfo.color} text-white text-xs font-bold tracking-wider shadow-lg`}>
+            {tierInfo.name}
+          </div>
+        </div>
 
-                        {/* Energy Rings */}
-                        {Array.from({ length: Math.min(Math.floor(config.ram / 8) + 1, 3) }).map((_, i) => (
-                            <div
-                                key={i}
-                                className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 border rounded-full animate-spin"
-                                style={{
-                                    width: `${30 + i * 15}px`,
-                                    height: `${30 + i * 15}px`,
-                                    borderColor: TIER_COLORS[tiers.ram],
-                                    borderWidth: '1px',
-                                    opacity: 0.3,
-                                    animationDuration: `${3 + i}s`
-                                }}
-                            />
-                        ))}
-                    </div>
+        {/* Upgrade Badge */}
+        <div className="absolute top-4 right-4 z-20">
+          <div className="px-3 py-1 rounded-full bg-black/60 backdrop-blur-sm border border-white/20 text-white text-xs font-medium">
+            <span className="text-gray-400">UPGRADES</span>{' '}
+            <span className={`bg-gradient-to-r ${tierInfo.color} bg-clip-text text-transparent font-bold`}>
+              {upgradePercent}%
+            </span>
+          </div>
+        </div>
 
-                    {/* Core Vents */}
-                    <div className="absolute -left-2 top-1/2 transform -translate-y-1/2">
-                        {Array.from({ length: 3 }).map((_, i) => (
-                            <div key={i} className="w-3 h-1 bg-slate-600 rounded-r-sm mb-1" />
-                        ))}
-                    </div>
-                    <div className="absolute -right-2 top-1/2 transform -translate-y-1/2">
-                        {Array.from({ length: 3 }).map((_, i) => (
-                            <div key={i} className="w-3 h-1 bg-slate-600 rounded-l-sm mb-1" />
-                        ))}
-                    </div>
-                </div>
+        {/* Robot Display Area */}
+        <div className="relative pt-14 pb-4 px-4">
+          {/* Background Glow */}
+          <div
+            className="absolute inset-0 transition-all duration-1000"
+            style={{
+              background: `radial-gradient(ellipse at center 40%, ${tierInfo.glowColor} 0%, transparent 60%)`,
+              opacity: 0.6,
+            }}
+          />
 
-                {/* Mechanical Arms (CPU) */}
-                <div className="absolute top-1/2 left-0 right-0 flex justify-between items-center px-2 transform -translate-y-4">
-                    {/* Left Arm */}
-                    <div className="relative">
-                        <div
-                            className="bg-gradient-to-r from-slate-700 to-slate-600 rounded-lg shadow-lg border border-slate-500 relative overflow-hidden"
-                            style={{
-                                width: `${Math.min(config.cpu * 3 + 15, 45)}px`,
-                                height: `${Math.min(config.cpu * 2 + 12, 24)}px`,
-                                transform: `rotate(-15deg)`
-                            }}
-                        >
-                            {/* Arm Segments */}
-                            {Array.from({ length: Math.min(Math.floor(config.cpu / 2) + 1, 4) }).map((_, i) => (
-                                <div
-                                    key={i}
-                                    className="absolute top-1/2 transform -translate-y-1/2 w-1 bg-gradient-to-b from-slate-400 to-slate-500 rounded-full"
-                                    style={{
-                                        left: `${(i + 1) * 20}%`,
-                                        height: '80%'
-                                    }}
-                                />
-                            ))}
+          {/* Grid Pattern Overlay */}
+          <div
+            className="absolute inset-0 opacity-10"
+            style={{
+              backgroundImage: `
+                linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px)
+              `,
+              backgroundSize: '20px 20px',
+            }}
+          />
 
-                            {/* Energy Lines */}
-                            {tiers.cpu !== 'low' && (
-                                <div
-                                    className="absolute top-1/2 left-2 right-2 h-0.5 rounded-full animate-pulse"
-                                    style={{
-                                        backgroundColor: TIER_COLORS[tiers.cpu],
-                                        boxShadow: `0 0 4px ${TIER_COLORS[tiers.cpu]}`,
-                                        transform: 'translateY(-50%)'
-                                    }}
-                                />
-                            )}
-                        </div>
+          {/* Robot Image Container */}
+          <div
+            className="relative w-full aspect-square flex items-center justify-center"
+            style={{ animation: 'robotFloat 4s ease-in-out infinite' }}
+          >
+            <img
+              key={currentImage}
+              src={imagePath}
+              alt={`Server Configuration - ₹${totalPrice}`}
+              className={`w-full h-full object-contain transition-all duration-500 ${isTransitioning ? 'opacity-0 scale-95' : 'opacity-100 scale-100'
+                }`}
+              style={{
+                filter: `drop-shadow(0 0 30px ${tierInfo.glowColor})`,
+              }}
+            />
+          </div>
 
-                        {/* Arm Joint */}
-                        <div
-                            className="absolute -right-1 top-1/2 transform -translate-y-1/2 w-3 h-3 rounded-full border-2 border-slate-500"
-                            style={{ backgroundColor: TIER_COLORS[tiers.cpu] }}
-                        />
-                    </div>
+          {/* Scan Lines Effect */}
+          <div
+            className="absolute inset-0 pointer-events-none opacity-20"
+            style={{
+              background: 'repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(255,255,255,0.03) 2px, rgba(255,255,255,0.03) 4px)',
+            }}
+          />
+        </div>
 
-                    {/* Right Arm */}
-                    <div className="relative">
-                        <div
-                            className="bg-gradient-to-l from-slate-700 to-slate-600 rounded-lg shadow-lg border border-slate-500 relative overflow-hidden"
-                            style={{
-                                width: `${Math.min(config.cpu * 3 + 15, 45)}px`,
-                                height: `${Math.min(config.cpu * 2 + 12, 24)}px`,
-                                transform: `rotate(15deg)`
-                            }}
-                        >
-                            {/* Arm Segments */}
-                            {Array.from({ length: Math.min(Math.floor(config.cpu / 2) + 1, 4) }).map((_, i) => (
-                                <div
-                                    key={i}
-                                    className="absolute top-1/2 transform -translate-y-1/2 w-1 bg-gradient-to-b from-slate-400 to-slate-500 rounded-full"
-                                    style={{
-                                        right: `${(i + 1) * 20}%`,
-                                        height: '80%'
-                                    }}
-                                />
-                            ))}
-
-                            {/* Energy Lines */}
-                            {tiers.cpu !== 'low' && (
-                                <div
-                                    className="absolute top-1/2 left-2 right-2 h-0.5 rounded-full animate-pulse"
-                                    style={{
-                                        backgroundColor: TIER_COLORS[tiers.cpu],
-                                        boxShadow: `0 0 4px ${TIER_COLORS[tiers.cpu]}`,
-                                        transform: 'translateY(-50%)',
-                                        animationDelay: '0.3s'
-                                    }}
-                                />
-                            )}
-                        </div>
-
-                        {/* Arm Joint */}
-                        <div
-                            className="absolute -left-1 top-1/2 transform -translate-y-1/2 w-3 h-3 rounded-full border-2 border-slate-500"
-                            style={{ backgroundColor: TIER_COLORS[tiers.cpu] }}
-                        />
-                    </div>
-                </div>
-
-                {/* Data Vault (Storage) */}
-                <div className="relative mt-4">
-                    <div
-                        className="bg-gradient-to-b from-slate-800 to-slate-900 rounded-lg shadow-2xl border border-slate-600 relative overflow-hidden"
-                        style={{
-                            width: `${Math.min(config.storage / 10 + 40, 80)}px`,
-                            height: `${Math.min(config.storage / 20 + 20, 40)}px`
-                        }}
-                    >
-                        {/* Server Rack Lines */}
-                        {Array.from({ length: Math.min(Math.floor(config.storage / 100) + 2, 6) }).map((_, i) => (
-                            <div
-                                key={i}
-                                className="absolute left-2 right-2 h-0.5 bg-slate-600 rounded-full"
-                                style={{
-                                    top: `${(i + 1) * (100 / (Math.min(Math.floor(config.storage / 100) + 2, 6) + 1))}%`
-                                }}
-                            />
-                        ))}
-
-                        {/* Glowing Seams */}
-                        {tiers.storage !== 'low' && (
-                            <>
-                                <div
-                                    className="absolute left-0 top-1/2 transform -translate-y-1/2 w-full h-0.5 animate-pulse"
-                                    style={{
-                                        backgroundColor: TIER_COLORS[tiers.storage],
-                                        boxShadow: `0 0 6px ${TIER_COLORS[tiers.storage]}`,
-                                        opacity: 0.6
-                                    }}
-                                />
-                                <div
-                                    className="absolute top-0 left-1/2 transform -translate-x-1/2 w-0.5 h-full animate-pulse"
-                                    style={{
-                                        backgroundColor: TIER_COLORS[tiers.storage],
-                                        boxShadow: `0 0 6px ${TIER_COLORS[tiers.storage]}`,
-                                        opacity: 0.4,
-                                        animationDelay: '0.5s'
-                                    }}
-                                />
-                            </>
-                        )}
-
-                        {/* Storage Indicators */}
-                        <div className="absolute bottom-1 left-1 right-1 flex justify-between">
-                            {Array.from({ length: Math.min(Math.floor(config.storage / 200) + 1, 4) }).map((_, i) => (
-                                <div
-                                    key={i}
-                                    className="w-1 h-1 rounded-full animate-pulse"
-                                    style={{
-                                        backgroundColor: TIER_COLORS[tiers.storage],
-                                        animationDelay: `${i * 0.2}s`
-                                    }}
-                                />
-                            ))}
-                        </div>
-                    </div>
-                </div>
-
-                {/* Base Platform */}
-                <div className="relative mt-4">
-                    <div className="w-24 h-6 bg-gradient-to-b from-slate-700 to-slate-800 rounded-lg shadow-2xl border border-slate-600 relative">
-                        {/* Base Supports */}
-                        <div className="absolute -bottom-2 left-2 w-2 h-3 bg-slate-600 rounded-b-sm" />
-                        <div className="absolute -bottom-2 right-2 w-2 h-3 bg-slate-600 rounded-b-sm" />
-
-                        {/* Power Indicator */}
-                        <div
-                            className="absolute top-1 left-1/2 transform -translate-x-1/2 w-2 h-1 rounded-full animate-pulse"
-                            style={{
-                                backgroundColor: powerLevel > 70 ? TIER_COLORS.ultra : powerLevel > 40 ? TIER_COLORS.high : TIER_COLORS.medium,
-                                boxShadow: `0 0 4px currentColor`
-                            }}
-                        />
-                    </div>
-                </div>
-
-                {/* Ultra Tier Effects */}
-                {(tiers.ram === 'ultra' || tiers.cpu === 'ultra' || tiers.storage === 'ultra' || tiers.players === 'ultra') && (
-                    <div className="absolute inset-0 pointer-events-none">
-                        {/* Subtle Vibration Effect */}
-                        <div
-                            className="absolute inset-0 rounded-full opacity-20 animate-pulse"
-                            style={{
-                                background: `radial-gradient(circle, ${TIER_COLORS.ultra} 0%, transparent 70%)`,
-                                filter: 'blur(20px)'
-                            }}
-                        />
-                    </div>
-                )}
+        {/* Bottom Info Panel */}
+        <div className="relative px-4 pb-4">
+          <div
+            className="rounded-xl p-4 border border-white/10"
+            style={{
+              background: 'linear-gradient(180deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.02) 100%)',
+              backdropFilter: 'blur(10px)',
+            }}
+          >
+            {/* Price Label */}
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-xs text-gray-500 uppercase tracking-widest font-medium">
+                Server Price
+              </span>
+              <div className="flex items-center gap-2">
+                <div className={`w-2 h-2 rounded-full bg-gradient-to-r ${tierInfo.color} animate-pulse`} />
+                <span className="text-xs text-gray-400">LIVE</span>
+              </div>
             </div>
 
-            {/* Stats Display */}
-            {showStats && (
-                <div className="absolute -bottom-16 left-0 right-0 text-center">
-                    <div className="bg-black/50 backdrop-blur-sm rounded-lg px-4 py-2 border border-white/10">
-                        <div className="text-sm text-gray-300 mb-1">Power Level</div>
-                        <div className="text-lg font-bold text-white">{powerLevel}%</div>
-                        <div className="flex justify-center gap-2 mt-2">
-                            {Object.entries(tiers).map(([key, tier]) => (
-                                <div
-                                    key={key}
-                                    className="w-2 h-2 rounded-full"
-                                    style={{ backgroundColor: TIER_COLORS[tier] }}
-                                    title={`${key}: ${tier}`}
-                                />
-                            ))}
-                        </div>
-                    </div>
+            {/* Price Display */}
+            <div className="text-center mb-4">
+              <span className={`text-4xl font-bold bg-gradient-to-r ${tierInfo.color} bg-clip-text text-transparent`}>
+                ₹{totalPrice.toLocaleString()}
+              </span>
+              <span className="text-gray-500 text-sm ml-1">/month</span>
+            </div>
+
+            {/* Progress Bar */}
+            <div className="relative">
+              <div className="flex justify-between text-xs text-gray-500 mb-2">
+                <span>Power Level</span>
+                <span>{upgradePercent}%</span>
+              </div>
+              <div className="h-2 bg-black/40 rounded-full overflow-hidden border border-white/5">
+                <div
+                  className={`h-full bg-gradient-to-r ${tierInfo.color} transition-all duration-700 relative`}
+                  style={{ width: `${pricePercentage}%` }}
+                >
+                  {/* Animated Shine */}
+                  <div
+                    className="absolute inset-0"
+                    style={{
+                      background: 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.4) 50%, transparent 100%)',
+                      animation: 'shimmer 2s infinite',
+                    }}
+                  />
                 </div>
-            )}
+              </div>
+
+              {/* Progress Markers */}
+              <div className="flex justify-between mt-1">
+                {[0, 25, 50, 75, 100].map((mark) => (
+                  <div
+                    key={mark}
+                    className={`w-1 h-1 rounded-full ${pricePercentage >= mark ? 'bg-white/60' : 'bg-white/20'}`}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
-    );
+
+        {/* Bottom Accent Bar */}
+        <div className={`h-1 w-full bg-gradient-to-r ${tierInfo.color} opacity-50`} />
+      </div>
+
+      {/* CSS Animations */}
+      <style dangerouslySetInnerHTML={{
+        __html: `
+          @keyframes robotFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+          }
+          @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(200%); }
+          }
+        `
+      }} />
+    </div>
+  );
 };
 
 export default PremiumNovaRobot;

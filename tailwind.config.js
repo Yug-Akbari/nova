@@ -56,7 +56,7 @@ module.exports = {
                     700: '#334155',
                     800: '#1e293b',
                     900: '#0f172a',
-                    950: '#0a0a0f',
+                    950: '#020617',
                 },
             },
             fontFamily: {
@@ -72,6 +72,14 @@ module.exports = {
                 'pulse-glow': 'pulseGlow 2s ease-in-out infinite',
                 'robot-float': 'robotFloat 4s ease-in-out infinite',
                 'particle-float': 'particleFloat 15s linear infinite',
+                'sparkle': 'sparkle 2s ease-in-out infinite',
+                'pulse-slow': 'pulseSlow 4s ease-in-out infinite',
+                'slide-right': 'slideRight 8s linear infinite',
+                'gradient-shift': 'gradientShift 6s ease-in-out infinite',
+                'dark-pulse': 'darkPulse 3s ease-in-out infinite',
+                'dark-float': 'darkFloat 8s ease-in-out infinite',
+                'dark-shimmer': 'darkShimmer 2s linear infinite',
+                // Removed mouse-specific animations for performance
             },
             keyframes: {
                 fadeIn: {
@@ -104,6 +112,38 @@ module.exports = {
                     '90%': { opacity: '1' },
                     '100%': { transform: 'translateY(-100vh) rotate(360deg)', opacity: '0' },
                 },
+                sparkle: {
+                    '0%, 100%': { opacity: '0', transform: 'scale(0) rotate(0deg)' },
+                    '50%': { opacity: '1', transform: 'scale(1) rotate(180deg)' },
+                },
+                pulseSlow: {
+                    '0%, 100%': { opacity: '0.3', transform: 'scale(1)' },
+                    '50%': { opacity: '0.8', transform: 'scale(1.1)' },
+                },
+                slideRight: {
+                    '0%': { transform: 'translateX(-100%)', opacity: '0' },
+                    '50%': { opacity: '1' },
+                    '100%': { transform: 'translateX(100vw)', opacity: '0' },
+                },
+                gradientShift: {
+                    '0%': { backgroundPosition: '0% 50%' },
+                    '50%': { backgroundPosition: '100% 50%' },
+                    '100%': { backgroundPosition: '0% 50%' },
+                },
+                darkPulse: {
+                    '0%, 100%': { opacity: '0.2', transform: 'scale(1)' },
+                    '50%': { opacity: '0.6', transform: 'scale(1.05)' },
+                },
+                darkFloat: {
+                    '0%, 100%': { transform: 'translateY(0px) rotate(0deg)' },
+                    '33%': { transform: 'translateY(-10px) rotate(120deg)' },
+                    '66%': { transform: 'translateY(5px) rotate(240deg)' },
+                },
+                darkShimmer: {
+                    '0%': { backgroundPosition: '-200% center' },
+                    '100%': { backgroundPosition: '200% center' },
+                },
+                // Removed mouse-specific keyframes for performance
             },
             backdropBlur: {
                 xs: '2px',

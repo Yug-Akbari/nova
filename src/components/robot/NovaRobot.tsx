@@ -445,7 +445,7 @@ const NovaRobot: React.FC<RobotProps> = ({
                     </div>
 
                     {/* Component Stats */}
-                    <div className="grid grid-cols-2 gap-3 text-xs">
+                        <div className="grid grid-cols-2 gap-3 text-xs">
                         <div className="bg-white/5 rounded-lg p-2 text-center transition-all duration-300 hover:bg-white/10">
                             <div className="text-green-400 font-semibold flex items-center justify-center gap-1">
                                 <div className="w-1 h-1 bg-green-400 rounded-full animate-pulse" />
@@ -459,7 +459,7 @@ const NovaRobot: React.FC<RobotProps> = ({
                                 />
                             </div>
                         </div>
-                        <div className="bg-white/5 rounded-lg p-2 text-center transition-all duration-300 hover:bg-white/10">
+                        <div className="bg-[rgba(255,255,255,0.05)] rounded-lg p-2 text-center transition-all duration-300 hover:bg-[rgba(255,255,255,0.10)]">
                             <div className="text-blue-400 font-semibold flex items-center justify-center gap-1">
                                 <div className="w-1 h-1 bg-blue-400 rounded-full animate-pulse" />
                                 {config.cpu}
@@ -472,7 +472,7 @@ const NovaRobot: React.FC<RobotProps> = ({
                                 />
                             </div>
                         </div>
-                        <div className="bg-white/5 rounded-lg p-2 text-center transition-all duration-300 hover:bg-white/10">
+                        <div className="bg-[rgba(255,255,255,0.05)] rounded-lg p-2 text-center transition-all duration-300 hover:bg-[rgba(255,255,255,0.10)]">
                             <div className="text-purple-400 font-semibold flex items-center justify-center gap-1">
                                 <div className="w-1 h-1 bg-purple-400 rounded-full animate-pulse" />
                                 {config.storage}GB
@@ -485,7 +485,7 @@ const NovaRobot: React.FC<RobotProps> = ({
                                 />
                             </div>
                         </div>
-                        <div className="bg-white/5 rounded-lg p-2 text-center transition-all duration-300 hover:bg-white/10">
+                        <div className="bg-[rgba(255,255,255,0.05)] rounded-lg p-2 text-center transition-all duration-300 hover:bg-[rgba(255,255,255,0.10)]">
                             <div className="text-yellow-400 font-semibold flex items-center justify-center gap-1">
                                 <div className="w-1 h-1 bg-yellow-400 rounded-full animate-pulse" />
                                 {config.players}

@@ -51,7 +51,7 @@ const Modal: React.FC<ModalProps> = ({
     };
 
     const modalContent = (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
             {/* Backdrop */}
             <div
                 className="absolute inset-0 bg-black/80 backdrop-blur-sm"
@@ -61,23 +61,24 @@ const Modal: React.FC<ModalProps> = ({
             {/* Modal */}
             <div
                 className={cn(
-                    'relative w-full bg-gradient-to-br from-dark-800 to-dark-900 rounded-2xl shadow-2xl border border-white/10 overflow-hidden',
+                    'relative w-full bg-gradient-to-br from-dark-800 to-dark-900 rounded-xl sm:rounded-2xl shadow-2xl border border-white/10 overflow-hidden',
                     sizeClasses[size]
                 )}
             >
                 {/* Header */}
-                <div className="flex items-center justify-between p-6 border-b border-white/10">
-                    <h2 className="text-xl font-semibold text-white">{title}</h2>
+                <div className="flex items-center justify-between p-4 sm:p-6 border-b border-white/10">
+                    <h2 className="text-lg sm:text-xl font-semibold text-white truncate pr-4">{title}</h2>
                     <button
                         onClick={onClose}
-                        className="p-2 text-gray-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
+                        className="p-2 text-gray-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors flex-shrink-0 touch-manipulation"
+                        aria-label="Close modal"
                     >
                         <XMarkIcon className="w-5 h-5" />
                     </button>
                 </div>
 
                 {/* Content */}
-                <div className="p-6 max-h-[80vh] overflow-y-auto">
+                <div className="p-4 sm:p-6 max-h-[calc(90vh-120px)] overflow-y-auto modal-content">
                     {children}
                 </div>
             </div>

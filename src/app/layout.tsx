@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Inter, Space_Grotesk } from 'next/font/google';
 import { ToastProvider } from '@/contexts/ToastContext';
+import SupportWidget from '@/components/support/SupportWidget';
 import './globals.css';
 
 const inter = Inter({
@@ -12,6 +13,7 @@ const spaceGrotesk = Space_Grotesk({
     subsets: ['latin'],
     variable: '--font-space-grotesk',
 });
+
 
 export const metadata: Metadata = {
     title: 'Nova Nodes - Deploy High-Performance Servers in Seconds',
@@ -52,10 +54,15 @@ export default function RootLayout({
                     type="image/svg+xml"
                     href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>"
                 />
+                <script src="https://sdk.cashfree.com/js/v3/cashfree.js" async></script>
             </head>
-            <body className="font-sans bg-dark-950 text-white antialiased overflow-x-hidden">
+            <body 
+                className="font-sans bg-dark-950 text-white antialiased overflow-x-hidden"
+                suppressHydrationWarning={true}
+            >
                 <ToastProvider>
                     {children}
+                    <SupportWidget />
                 </ToastProvider>
             </body>
         </html>

@@ -2,12 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { apiClient } from '@/utils/api';
-import { AuthResponse } from '@/types';
-
-interface User {
-    email: string;
-    fullName: string;
-}
+import { AuthResponse, User } from '@/types';
 
 interface AuthState {
     user: User | null;
@@ -29,8 +24,18 @@ export const useAuth = () => {
             // Try to get user info from token or make API call
             try {
                 const payload = JSON.parse(atob(token.split('.')[1]));
+                console.log('🔍 JWT Token Payload:', payload);
+                
                 setAuthState({
-                    user: { email: payload.email, fullName: payload.fullName || payload.email },
+                    user: { 
+                        email: payload.email, 
+                        fullName: payload.fullName || payload.email,
+                        createdAt: Date.now(),
+                        servers: {},
+                        role: payload.role || 'user',
+                        isAdmin: payload.isAdmin || false,
+                        permissions: payload.permissions || []
+                    },
                     isAuthenticated: true,
                     isLoading: false,
                 });
@@ -58,7 +63,15 @@ export const useAuth = () => {
 
             if (response.success) {
                 setAuthState({
-                    user: response.user || { email, fullName: email },
+                    user: response.user || { 
+                        email, 
+                        fullName: email,
+                        createdAt: Date.now(),
+                        servers: {},
+                        role: 'user',
+                        isAdmin: false,
+                        permissions: []
+                    },
                     isAuthenticated: true,
                     isLoading: false,
                 });
@@ -84,7 +97,15 @@ export const useAuth = () => {
 
             if (response.success) {
                 setAuthState({
-                    user: response.user || { email, fullName },
+                    user: response.user || { 
+                        email, 
+                        fullName,
+                        createdAt: Date.now(),
+                        servers: {},
+                        role: 'user',
+                        isAdmin: false,
+                        permissions: []
+                    },
                     isAuthenticated: true,
                     isLoading: false,
                 });

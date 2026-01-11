@@ -1,0 +1,13 @@
+{
+    "watch": [
+        "server.js",
+        "src/services"
+    ],
+    "ignore": [
+        "data/*",
+        "node_modules/*",
+        ".next/*",
+        "public/*"
+    ],
+    "ext": "js,json"
+}

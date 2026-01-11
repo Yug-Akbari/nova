@@ -3,6 +3,7 @@
     "name": "starter",
     "displayName": "Starter",
     "price": 299,
+    "type": "minecraft",
     "resources": {
       "ram": {
         "amount": 2
@@ -13,6 +14,7 @@
       "storage": {
         "amount": 25
       },
+      "players": 20,
       "databases": 1,
       "backups": {
         "retention": 3
@@ -23,6 +25,7 @@
     "name": "basic",
     "displayName": "Basic",
     "price": 599,
+    "type": "minecraft",
     "resources": {
       "ram": {
         "amount": 4
@@ -33,6 +36,7 @@
       "storage": {
         "amount": 50
       },
+      "players": 50,
       "databases": 2,
       "backups": {
         "retention": 5
@@ -43,6 +47,7 @@
     "name": "pro",
     "displayName": "Pro",
     "price": 999,
+    "type": "minecraft",
     "resources": {
       "ram": {
         "amount": 8
@@ -53,6 +58,7 @@
       "storage": {
         "amount": 100
       },
+      "players": 100,
       "databases": 3,
       "backups": {
         "retention": 7
@@ -63,6 +69,7 @@
     "name": "enterprise",
     "displayName": "Enterprise",
     "price": 1999,
+    "type": "minecraft",
     "resources": {
       "ram": {
         "amount": 16
@@ -73,10 +80,146 @@
       "storage": {
         "amount": 250
       },
+      "players": 200,
       "databases": 5,
       "backups": {
         "retention": 14
       }
     }
+  },
+  "bot-nano": {
+    "name": "bot-nano",
+    "displayName": "Bot Nano",
+    "price": 199,
+    "type": "bot",
+    "description": "Perfect for small Discord bots",
+    "resources": {
+      "ram": {
+        "amount": 1
+      },
+      "cpu": {
+        "percentage": 25
+      },
+      "storage": {
+        "amount": 10
+      },
+      "bandwidth": "Unlimited",
+      "uptime": "99.9%",
+      "databases": 1,
+      "backups": {
+        "retention": 3
+      }
+    },
+    "features": [
+      "24/7 Uptime",
+      "Auto-restart on crash",
+      "File manager",
+      "Console access",
+      "Custom domains",
+      "SSL certificates"
+    ]
+  },
+  "bot-micro": {
+    "name": "bot-micro",
+    "displayName": "Bot Micro",
+    "price": 399,
+    "type": "bot",
+    "description": "Great for medium-sized Discord bots",
+    "resources": {
+      "ram": {
+        "amount": 2
+      },
+      "cpu": {
+        "percentage": 50
+      },
+      "storage": {
+        "amount": 20
+      },
+      "bandwidth": "Unlimited",
+      "uptime": "99.9%",
+      "databases": 2,
+      "backups": {
+        "retention": 5
+      }
+    },
+    "features": [
+      "24/7 Uptime",
+      "Auto-restart on crash",
+      "File manager",
+      "Console access",
+      "Custom domains",
+      "SSL certificates",
+      "Priority support"
+    ]
+  },
+  "bot-small": {
+    "name": "bot-small",
+    "displayName": "Bot Small",
+    "price": 699,
+    "type": "bot",
+    "description": "Ideal for large Discord bots with multiple features",
+    "resources": {
+      "ram": {
+        "amount": 4
+      },
+      "cpu": {
+        "percentage": 100
+      },
+      "storage": {
+        "amount": 40
+      },
+      "bandwidth": "Unlimited",
+      "uptime": "99.95%",
+      "databases": 3,
+      "backups": {
+        "retention": 7
+      }
+    },
+    "features": [
+      "24/7 Uptime",
+      "Auto-restart on crash",
+      "File manager",
+      "Console access",
+      "Custom domains",
+      "SSL certificates",
+      "Priority support",
+      "Advanced monitoring"
+    ]
+  },
+  "bot-medium": {
+    "name": "bot-medium",
+    "displayName": "Bot Medium",
+    "price": 1299,
+    "type": "bot",
+    "description": "Perfect for enterprise Discord bots",
+    "resources": {
+      "ram": {
+        "amount": 8
+      },
+      "cpu": {
+        "percentage": 200
+      },
+      "storage": {
+        "amount": 80
+      },
+      "bandwidth": "Unlimited",
+      "uptime": "99.99%",
+      "databases": 5,
+      "backups": {
+        "retention": 14
+      }
+    },
+    "features": [
+      "24/7 Uptime",
+      "Auto-restart on crash",
+      "File manager",
+      "Console access",
+      "Custom domains",
+      "SSL certificates",
+      "Priority support",
+      "Advanced monitoring",
+      "Dedicated resources",
+      "Custom environment variables"
+    ]
   }
 }

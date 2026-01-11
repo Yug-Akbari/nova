@@ -209,35 +209,111 @@ export class PaymentManager {
                 try {
                     const result = await this.confirmPayment(orderId);
 
+                    console.log(`🔄 Poll attempt ${attempts}/${maxAttempts}:`, result);
+
                     if (result.success && result.serverId) {
                         // Payment completed successfully
+                        console.log('✅ Payment completed successfully');
                         resolve(result);
                         return;
                     }
 
+                    // Handle specific error states
+                    if (result.status === 'payment_failed') {
+                        console.log('❌ Payment was cancelled or declined');
+                        resolve({
+                            success: false,
+                            error: 'Payment was cancelled or declined'
+                        });
+                        return;
+                    }
+
+                    if (result.status === 'payment_confirmed_server_failed') {
+                        console.log('⚠️ Payment confirmed but server creation failed');
+                        resolve({
+                            success: false,
+                            error: 'Payment confirmed but server creation failed. Please contact support.',
+                            status: result.status
+                        });
+                        return;
+                    }
+
+                    if (result.status === 'user_not_found' || result.status === 'plan_not_found') {
+                        console.log('❌ Configuration error');
+                        resolve({
+                            success: false,
+                            error: result.error || 'Configuration error. Please contact support.'
+                        });
+                        return;
+                    }
+
+                    // Handle processing states
+                    if (result.status === 'processing' || result.error?.includes('processing')) {
+                        console.log('⏳ Payment still processing...');
+
+                        if (attempts >= maxAttempts) {
+                            resolve({
+                                success: false,
+                                error: 'Payment is taking longer than expected. Please check your dashboard or contact support.'
+                            });
+                            return;
+                        }
+
+                        // Continue polling
+                        setTimeout(poll, interval);
+                        return;
+                    }
+
+                    // Handle network errors - retry
+                    if (result.error?.includes('Network') || result.error?.includes('connectivity')) {
+                        console.log('🌐 Network error, retrying...');
+
+                        if (attempts >= maxAttempts) {
+                            resolve({
+                                success: false,
+                                error: 'Network connectivity issues. Please check your connection and try again.'
+                            });
+                            return;
+                        }
+
+                        // Retry with longer interval for network issues
+                        setTimeout(poll, interval * 2);
+                        return;
+                    }
+
+                    // Handle other errors
                     if (result.error && !result.error.includes('processing')) {
-                        // Permanent error
+                        console.log('❌ Permanent error:', result.error);
                         resolve(result);
                         return;
                     }
 
                     if (attempts >= maxAttempts) {
                         // Timeout
+                        console.log('⏰ Payment confirmation timeout');
                         resolve({
                             success: false,
-                            error: 'Payment confirmation timeout'
+                            error: 'Payment confirmation timeout. Please check your dashboard or contact support.'
                         });
                         return;
                     }
 
-                    // Continue polling
+                    // Continue polling for unknown states
                     setTimeout(poll, interval);
 
                 } catch (error) {
-                    resolve({
-                        success: false,
-                        error: error instanceof Error ? error.message : 'Payment confirmation failed'
-                    });
+                    console.error('💥 Poll error:', error);
+
+                    if (attempts >= maxAttempts) {
+                        resolve({
+                            success: false,
+                            error: error instanceof Error ? error.message : 'Payment confirmation failed'
+                        });
+                        return;
+                    }
+
+                    // Retry on error
+                    setTimeout(poll, interval);
                 }
             };
 

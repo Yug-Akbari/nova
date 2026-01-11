@@ -1,249 +1,300 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
-import { paymentManager } from '@/utils/payment';
+import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
 import Button from '@/components/ui/Button';
-import { cn } from '@/utils/cn';
+import PageWrapper from '@/components/ui/PageWrapper';
+import { apiClient } from '@/utils/api';
 
-export default function PaymentSuccessPage() {
+const PaymentSuccessPage = () => {
     const searchParams = useSearchParams();
-    const router = useRouter();
-    const [status, setStatus] = useState<'checking' | 'success' | 'failed' | 'timeout'>('checking');
-    const [serverId, setServerId] = useState<string | null>(null);
-    const [error, setError] = useState<string | null>(null);
-
     const orderId = searchParams.get('orderId');
+    const orderType = searchParams.get('type'); // 'renewal' or undefined for new server
 
-    useEffect(() => {
+    const [status, setStatus] = useState<'checking' | 'success' | 'failed' | 'processing'>('checking');
+    const [serverInfo, setServerInfo] = useState<any>(null);
+    const [renewalInfo, setRenewalInfo] = useState<any>(null);
+    const [error, setError] = useState<string>('');
+    const [checkCount, setCheckCount] = useState(0);
+
+    const maxChecks = 30; // Check for 5 minutes
+    const isRenewal = orderType === 'renewal';
+
+    const checkPaymentStatus = async () => {
         if (!orderId) {
+            setError('No order ID found');
             setStatus('failed');
-            setError('No order ID provided');
             return;
         }
 
-        // Poll payment status
-        const checkPayment = async () => {
-            try {
-                console.log('🔍 Checking payment for order:', orderId);
+        try {
+            // Use different endpoint for renewal orders
+            const endpoint = isRenewal
+                ? `/api/confirm-renewal?orderId=${orderId}`
+                : `/api/confirm-payment?orderId=${orderId}`;
 
-                // First, debug the payment to see what's happening
-                const debugInfo = await paymentManager.debugPayment(orderId);
-                console.log('🐛 Debug info:', debugInfo);
+            const token = localStorage.getItem('token');
+            const response = await fetch(endpoint, {
+                headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+            });
+            const data = await response.json();
 
-                const result = await paymentManager.pollPaymentStatus(orderId, 30, 2000);
-
-                if (result.success && result.serverId) {
+            if (isRenewal) {
+                // Handle renewal response
+                if (data.success) {
                     setStatus('success');
-                    setServerId(result.serverId);
-                } else if (result.error) {
-                    setStatus('failed');
-                    setError(`${result.error}\n\nDebug info: ${JSON.stringify(debugInfo, null, 2)}`);
+                    setRenewalInfo(data.renewal || data);
                 } else {
-                    setStatus('timeout');
-                }
-            } catch (error) {
-                setStatus('failed');
-                setError(error instanceof Error ? error.message : 'Payment verification failed');
-            }
-        };
-
-        checkPayment();
-    }, [orderId]);
-
-    const handleGoToDashboard = () => {
-        router.push('/dashboard');
-    };
-
-    const handleGoHome = () => {
-        router.push('/');
-    };
-
-    const handleRetry = () => {
-        if (orderId) {
-            setStatus('checking');
-            setError(null);
-
-            // Retry payment check
-            const checkPayment = async () => {
-                try {
-                    const result = await paymentManager.confirmPayment(orderId);
-
-                    if (result.success && result.serverId) {
-                        setStatus('success');
-                        setServerId(result.serverId);
-                    } else {
-                        setStatus('failed');
-                        setError(result.error || 'Payment verification failed');
-                    }
-                } catch (error) {
                     setStatus('failed');
-                    setError(error instanceof Error ? error.message : 'Payment verification failed');
+                    setError(data.error || 'Renewal verification failed');
                 }
-            };
+            } else {
+                // Handle new server response
+                if (data.success && data.serverId) {
+                    setStatus('success');
+                    setServerInfo({
+                        serverId: data.serverId,
+                        orderId: orderId
+                    });
+                } else if (data.status === 'processing') {
+                    setStatus('processing');
 
-            checkPayment();
+                    if (checkCount < maxChecks) {
+                        setTimeout(() => {
+                            setCheckCount(prev => prev + 1);
+                            checkPaymentStatus();
+                        }, 10000);
+                    }
+                } else if (data.status === 'payment_confirmed_server_failed') {
+                    setStatus('failed');
+                    setError('Payment confirmed, but server creation failed. Please contact support.');
+                } else {
+                    setStatus('failed');
+                    setError(data.error || 'Unknown error occurred');
+                }
+            }
+        } catch (error) {
+            console.error('Error checking payment status:', error);
+            setError('Error checking status. Please try again.');
+            setStatus('failed');
         }
     };
 
+    useEffect(() => {
+        if (orderId) {
+            // Start checking after 2 seconds
+            setTimeout(checkPaymentStatus, 2000);
+
+            // Auto-refresh every 15 seconds for the first few minutes
+            const interval = setInterval(() => {
+                if (checkCount < 20 && status === 'checking') {
+                    checkPaymentStatus();
+                }
+            }, 15000);
+
+            return () => clearInterval(interval);
+        } else {
+            setError('No order ID provided');
+            setStatus('failed');
+        }
+    }, [orderId]);
+
+    const getStatusIcon = () => {
+        switch (status) {
+            case 'success':
+                return <i className="fas fa-check text-green-600 text-4xl" />;
+            case 'failed':
+                return <i className="fas fa-exclamation-triangle text-red-600 text-4xl" />;
+            case 'processing':
+                return <i className="fas fa-cog fa-spin text-blue-600 text-4xl" />;
+            default:
+                return <i className="fas fa-spinner fa-spin text-blue-600 text-4xl" />;
+        }
+    };
+
+    const getStatusMessage = () => {
+        switch (status) {
+            case 'success':
+                return isRenewal ? {
+                    title: 'Renewal Successful!',
+                    message: 'Your server has been renewed for another 30 days.',
+                    color: 'text-green-600'
+                } : {
+                    title: 'Payment Successful!',
+                    message: 'Your bot hosting server has been created successfully.',
+                    color: 'text-green-600'
+                };
+            case 'failed':
+                return {
+                    title: isRenewal ? 'Renewal Failed' : 'Server Creation Failed',
+                    message: error || 'There was an issue processing your request.',
+                    color: 'text-red-600'
+                };
+            case 'processing':
+                return {
+                    title: isRenewal ? 'Processing Renewal...' : 'Creating Your Server...',
+                    message: isRenewal ? 'Please wait while we process your renewal.' : 'Payment confirmed. Your bot server is being created.',
+                    color: 'text-blue-600'
+                };
+            default:
+                return {
+                    title: 'Processing Payment...',
+                    message: 'Please wait while we confirm your payment.',
+                    color: 'text-blue-600'
+                };
+        }
+    };
+
+    const statusInfo = getStatusMessage();
+
     return (
-        <div className="min-h-screen bg-dark-950 flex items-center justify-center px-6">
-            <div className="max-w-md w-full">
-                {/* Checking Status */}
-                {status === 'checking' && (
-                    <div className="text-center">
-                        <div className="w-20 h-20 bg-gradient-to-r from-primary-500 to-secondary-500 rounded-full flex items-center justify-center mx-auto mb-6 animate-pulse">
-                            <i className="fas fa-spinner fa-spin text-white text-2xl" />
+        <PageWrapper currentPage="payment-success" showNavigation={false}>
+            <div className="min-h-screen flex items-center justify-center py-20">
+                <div className="max-w-md w-full mx-4">
+                    <div className="glass glass-hover rounded-xl p-8 text-center">
+                        {/* Status Icon */}
+                        <div className="mb-6">
+                            <div className="w-20 h-20 bg-white/10 rounded-full flex items-center justify-center mx-auto">
+                                {getStatusIcon()}
+                            </div>
                         </div>
-                        <h1 className="text-2xl font-bold text-white mb-4">Verifying Payment</h1>
-                        <p className="text-gray-400 mb-6">
-                            Please wait while we confirm your payment and set up your server...
-                        </p>
-                        <div className="flex items-center justify-center gap-2">
-                            <div className="w-2 h-2 bg-primary-500 rounded-full animate-bounce" />
-                            <div className="w-2 h-2 bg-primary-500 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }} />
-                            <div className="w-2 h-2 bg-primary-500 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }} />
-                        </div>
-                    </div>
-                )}
 
-                {/* Success Status */}
-                {status === 'success' && (
-                    <div className="text-center">
-                        <div className="w-20 h-20 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-6 animate-bounce">
-                            <i className="fas fa-check text-white text-2xl" />
-                        </div>
-                        <h1 className="text-2xl font-bold text-white mb-4">Payment Successful!</h1>
+                        {/* Status Message */}
+                        <h1 className={`text-2xl font-bold mb-4 font-display ${statusInfo.color}`}>
+                            {statusInfo.title}
+                        </h1>
                         <p className="text-gray-400 mb-6">
-                            Your Minecraft server has been created successfully and is ready to use.
+                            {statusInfo.message}
                         </p>
 
-                        {serverId && (
-                            <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-4 mb-6">
-                                <div className="flex items-center justify-between">
-                                    <span className="text-gray-400">Server ID:</span>
-                                    <span className="text-white font-mono text-sm">{serverId}</span>
+                        {/* Order Details */}
+                        {orderId && (
+                            <div className="bg-white/5 rounded-lg p-4 mb-6">
+                                <div className="text-sm text-gray-500 mb-2">Order ID</div>
+                                <div className="font-mono text-sm text-gray-300">{orderId}</div>
+                                {serverInfo?.serverId && (
+                                    <>
+                                        <div className="text-sm text-gray-500 mb-2 mt-3">Server ID</div>
+                                        <div className="font-mono text-sm text-green-400">{serverInfo.serverId}</div>
+                                    </>
+                                )}
+                                {renewalInfo && (
+                                    <>
+                                        <div className="text-sm text-gray-500 mb-2 mt-3">Server ID</div>
+                                        <div className="font-mono text-sm text-green-400">{renewalInfo.serverId}</div>
+                                        {renewalInfo.expiresAt && (
+                                            <>
+                                                <div className="text-sm text-gray-500 mb-2 mt-3">New Expiry Date</div>
+                                                <div className="font-mono text-sm text-green-400">
+                                                    {new Date(renewalInfo.expiresAt).toLocaleDateString('en-US', {
+                                                        year: 'numeric',
+                                                        month: 'long',
+                                                        day: 'numeric'
+                                                    })}
+                                                </div>
+                                            </>
+                                        )}
+                                        {renewalInfo.daysRemaining && (
+                                            <>
+                                                <div className="text-sm text-gray-500 mb-2 mt-3">Days Remaining</div>
+                                                <div className="font-mono text-sm text-green-400">{renewalInfo.daysRemaining} days</div>
+                                            </>
+                                        )}
+                                    </>
+                                )}
+                            </div>
+                        )}
+
+                        {/* Progress Indicator */}
+                        {status === 'processing' && (
+                            <div className="mb-6">
+                                <div className="flex items-center justify-center space-x-2 text-blue-400">
+                                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-400"></div>
+                                    <span className="text-sm">Creating your bot server...</span>
+                                </div>
+                                <div className="mt-2 text-xs text-gray-500">
+                                    This usually takes 1-2 minutes
                                 </div>
                             </div>
                         )}
 
+                        {/* Actions */}
                         <div className="space-y-3">
-                            <Button
-                                variant="primary"
-                                onClick={handleGoToDashboard}
-                                className="w-full"
-                            >
-                                <i className="fas fa-tachometer-alt mr-2" />
-                                Go to Dashboard
-                            </Button>
-                            <Button
-                                variant="outline"
-                                onClick={handleGoHome}
-                                className="w-full"
-                            >
-                                <i className="fas fa-home mr-2" />
-                                Back to Home
-                            </Button>
-                        </div>
-                    </div>
-                )}
-
-                {/* Failed Status */}
-                {status === 'failed' && (
-                    <div className="text-center">
-                        <div className="w-20 h-20 bg-red-500 rounded-full flex items-center justify-center mx-auto mb-6">
-                            <i className="fas fa-times text-white text-2xl" />
-                        </div>
-                        <h1 className="text-2xl font-bold text-white mb-4">Payment Failed</h1>
-                        <p className="text-gray-400 mb-4">
-                            We couldn't verify your payment. This might be due to:
-                        </p>
-
-                        <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-4 mb-6 text-left">
-                            <ul className="text-red-300 text-sm space-y-1">
-                                <li>• Payment was cancelled or declined</li>
-                                <li>• Network connectivity issues</li>
-                                <li>• Server processing delays</li>
-                            </ul>
-                            {error && (
-                                <div className="mt-3 pt-3 border-t border-red-500/20">
-                                    <p className="text-red-400 text-sm font-medium">Error: {error}</p>
-                                </div>
+                            {status === 'checking' || status === 'processing' ? (
+                                <Button
+                                    variant="secondary"
+                                    size="lg"
+                                    className="w-full"
+                                    onClick={checkPaymentStatus}
+                                >
+                                    <i className="fas fa-sync-alt mr-2" />
+                                    Check Status
+                                </Button>
+                            ) : status === 'success' ? (
+                                <>
+                                    <Button
+                                        variant="primary"
+                                        size="lg"
+                                        className="w-full"
+                                        onClick={() => window.open('https://portal.novanodes.space', '_blank')}
+                                    >
+                                        <i className="fas fa-server mr-2" />
+                                        Access Your Server
+                                    </Button>
+                                    <Button
+                                        variant="secondary"
+                                        size="lg"
+                                        className="w-full"
+                                        onClick={() => window.location.href = '/dashboard'}
+                                    >
+                                        <i className="fas fa-tachometer-alt mr-2" />
+                                        Go to Dashboard
+                                    </Button>
+                                </>
+                            ) : (
+                                <Button
+                                    variant="secondary"
+                                    size="lg"
+                                    className="w-full"
+                                    onClick={() => window.location.href = '/bot'}
+                                >
+                                    <i className="fas fa-arrow-left mr-2" />
+                                    Back to Bot Hosting
+                                </Button>
                             )}
                         </div>
-
-                        <div className="space-y-3">
-                            <Button
-                                variant="primary"
-                                onClick={handleRetry}
-                                className="w-full"
-                            >
-                                <i className="fas fa-redo mr-2" />
-                                Retry Verification
-                            </Button>
-                            <Button
-                                variant="outline"
-                                onClick={handleGoHome}
-                                className="w-full"
-                            >
-                                <i className="fas fa-home mr-2" />
-                                Back to Home
-                            </Button>
-                        </div>
                     </div>
-                )}
 
-                {/* Timeout Status */}
-                {status === 'timeout' && (
-                    <div className="text-center">
-                        <div className="w-20 h-20 bg-yellow-500 rounded-full flex items-center justify-center mx-auto mb-6">
-                            <i className="fas fa-clock text-white text-2xl" />
-                        </div>
-                        <h1 className="text-2xl font-bold text-white mb-4">Verification Timeout</h1>
-                        <p className="text-gray-400 mb-6">
-                            Payment verification is taking longer than expected. Your payment may still be processing.
-                        </p>
-
-                        <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-xl p-4 mb-6">
-                            <p className="text-yellow-300 text-sm">
-                                If your payment was successful, your server will be created automatically.
-                                You can check your dashboard or contact support if needed.
-                            </p>
-                        </div>
-
-                        <div className="space-y-3">
-                            <Button
-                                variant="primary"
-                                onClick={handleRetry}
-                                className="w-full"
-                            >
-                                <i className="fas fa-redo mr-2" />
-                                Check Again
-                            </Button>
-                            <Button
-                                variant="outline"
-                                onClick={handleGoToDashboard}
-                                className="w-full"
-                            >
-                                <i className="fas fa-tachometer-alt mr-2" />
-                                Go to Dashboard
-                            </Button>
-                        </div>
+                    {/* Additional Info */}
+                    <div className="mt-6 text-center text-sm text-gray-500">
+                        {status === 'success' ? (
+                            isRenewal ? (
+                                <>
+                                    <p>Your server subscription has been extended!</p>
+                                    <p>You can continue using your server without interruption.</p>
+                                </>
+                            ) : (
+                                <>
+                                    <p>Your bot server is ready to use!</p>
+                                    <p>Access it through the Pterodactyl panel to start deploying your bot.</p>
+                                </>
+                            )
+                        ) : status === 'processing' ? (
+                            <>
+                                <p>{isRenewal ? 'Processing your renewal...' : 'Server creation typically takes 1-2 minutes.'}</p>
+                                <p>You'll be able to access your bot server through the Pterodactyl panel.</p>
+                            </>
+                        ) : status === 'failed' ? (
+                            <>
+                                <p>If you continue to experience issues, please contact our support team.</p>
+                                <p>Your payment has been processed successfully.</p>
+                            </>
+                        ) : null}
                     </div>
-                )}
-
-                {/* Order Info */}
-                {orderId && (
-                    <div className="mt-8 pt-6 border-t border-white/10">
-                        <div className="text-center">
-                            <p className="text-gray-500 text-sm">Order ID: {orderId}</p>
-                            <p className="text-gray-500 text-xs mt-1">
-                                Keep this for your records
-                            </p>
-                        </div>
-                    </div>
-                )}
+                </div>
             </div>
-        </div>
+        </PageWrapper>
     );
-}
+};
+
+export default PaymentSuccessPage;
